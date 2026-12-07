@@ -1,4 +1,5 @@
 import React from 'react';
+import emblemaSvg from '../assets/emblema-seinenkaibrlogo.png';
 
 interface NavbarProps {
   abaAtiva: 'pdv' | 'produtos' | 'historico';
@@ -7,13 +8,16 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ abaAtiva, setAbaAtiva, itensCarrinhoQtd }) => {
+
   return (
     <header className="navbar-container">
       <div className="navbar-brand">
-        <span className="brand-icon">🏮</span>
+        <span className="brand-icon">
+          <img src={emblemaSvg} alt="Emblema Seinenkai" />
+        </span>
         <div>
           <h1 className="brand-title">Seinenkai Baiten</h1>
-          <span className="brand-subtitle">PDV & Gestão de Estoque</span>
+          <span className="brand-subtitle"></span>
         </div>
       </div>
 
@@ -23,7 +27,7 @@ export const Navbar: React.FC<NavbarProps> = ({ abaAtiva, setAbaAtiva, itensCarr
           onClick={() => setAbaAtiva('pdv')}
         >
           <span className="tab-icon">🛒</span>
-          <span>Caixa / PDV</span>
+          <span>Caixa</span>
           {itensCarrinhoQtd > 0 && (
             <span className="badge-cart">{itensCarrinhoQtd}</span>
           )}
@@ -33,7 +37,7 @@ export const Navbar: React.FC<NavbarProps> = ({ abaAtiva, setAbaAtiva, itensCarr
           className={`tab-btn ${abaAtiva === 'produtos' ? 'active' : ''}`}
           onClick={() => setAbaAtiva('produtos')}
         >
-          <span className="tab-icon">📦</span>
+          <span className="tab-icon"></span>
           <span>Produtos & Estoque</span>
         </button>
 
@@ -41,9 +45,10 @@ export const Navbar: React.FC<NavbarProps> = ({ abaAtiva, setAbaAtiva, itensCarr
           className={`tab-btn ${abaAtiva === 'historico' ? 'active' : ''}`}
           onClick={() => setAbaAtiva('historico')}
         >
-          <span className="tab-icon">📊</span>
+          <span className="tab-icon"></span>
           <span>Histórico & Fechamento</span>
         </button>
+
       </nav>
     </header>
   );

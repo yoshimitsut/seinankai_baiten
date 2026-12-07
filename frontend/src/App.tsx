@@ -1,19 +1,19 @@
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { Navbar } from './components/Navbar';
-import { PDVPage } from './pages/PDVPage';
-import { ProdutosPage } from './pages/ProdutosPage';
-import { HistoricoPage } from './pages/HistoricoPage';
+import { PDVTab } from './components/PDVTab';
+import { ProdutosTab } from './components/ProdutosTab';
+import { HistoricoTab } from './components/HistoricoTab';
 import type { ItemCarrinho } from './types';
-import './App.css';
+import './Baiten.css';
 
-export function App() {
+export const App: React.FC = () => {
   const [abaAtiva, setAbaAtiva] = useState<'pdv' | 'produtos' | 'historico'>('pdv');
   const [carrinho, setCarrinho] = useState<ItemCarrinho[]>([]);
 
   const totalItensNoCarrinho = carrinho.reduce((acc, item) => acc + item.quantidade, 0);
 
   return (
-    <div className="app-container">
+    <div className="baiten-page">
       <Navbar
         abaAtiva={abaAtiva}
         setAbaAtiva={setAbaAtiva}
@@ -22,13 +22,13 @@ export function App() {
 
       <main className="main-content">
         {abaAtiva === 'pdv' && (
-          <PDVPage carrinho={carrinho} setCarrinho={setCarrinho} />
+          <PDVTab carrinho={carrinho} setCarrinho={setCarrinho} />
         )}
-        {abaAtiva === 'produtos' && <ProdutosPage />}
-        {abaAtiva === 'historico' && <HistoricoPage />}
+        {abaAtiva === 'produtos' && <ProdutosTab />}
+        {abaAtiva === 'historico' && <HistoricoTab />}
       </main>
     </div>
   );
-}
+};
 
 export default App;

@@ -1,6 +1,7 @@
 import type { Produto, VendaPayload, VendaFinalizada, ResumoVendas } from '../types';
 
-const API_BASE = '/api';
+const BASE_URL = import.meta.env.VITE_API_URL || '';
+const API_BASE = `${BASE_URL}/api/baiten`;
 
 export async function getProdutos(busca?: string, categoria?: string): Promise<Produto[]> {
   const params = new URLSearchParams();
@@ -68,3 +69,4 @@ export async function getHistoricoVendas(): Promise<{ vendas: any[]; resumo: Res
   if (!res.ok) throw new Error('Erro ao buscar histórico de vendas');
   return res.json();
 }
+

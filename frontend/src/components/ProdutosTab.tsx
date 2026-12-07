@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import type { Produto } from '../types';
 import { getProdutos, salvarProduto, deletarProduto } from '../services/api';
+import { BarcodeCameraScanner } from './BarcodeCameraScanner';
 
-export const ProdutosPage: React.FC = () => {
+export const ProdutosTab: React.FC = () => {
   const [produtos, setProdutos] = useState<Produto[]>([]);
   const [busca, setBusca] = useState('');
   const [categoriaFiltro, setCategoriaFiltro] = useState('Todas');
@@ -13,6 +14,7 @@ export const ProdutosPage: React.FC = () => {
   const [modalAberto, setModalAberto] = useState(false);
   const [produtoEditando, setProdutoEditando] = useState<Partial<Produto> | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [scannerModalAberto, setScannerModalAberto] = useState(false);
 
   const barcodeInputModalRef = useRef<HTMLInputElement>(null);
 
@@ -94,32 +96,16 @@ export const ProdutosPage: React.FC = () => {
     }
   };
 
-  const handleAjusteRapidoEstoque = async (prod: Produto, delta: number) => {
-    try {
-      const novoEstoque = Math.max(0, prod.estoque_atual + delta);
-      await salvarProduto({
-        id: prod.id,
-        estoque_atual: novoEstoque,
-      });
-      setProdutos((prev) =>
-        prev.map((p) => (p.id === prod.id ? { ...p, estoque_atual: novoEstoque } : p))
-      );
-    } catch (err: any) {
-      alert(`Falha ao ajustar estoque: ${err.message}`);
-    }
-  };
-
   const categorias = ['Todas', ...Array.from(new Set(produtos.map((p) => p.categoria)))];
 
   return (
     <div className="produtos-container">
       <div className="produtos-header">
         <div>
-          <h2>📦 Gestão de Produtos & Estoque</h2>
-          <p className="subtitle">Cadastre novos itens, leia códigos de barras e monitore os níveis de estoque.</p>
+          <h2>Produtos & Estoque</h2>
         </div>
         <button className="btn-primary" onClick={abrirModalNovo}>
-          ➕ Cadastrar Novo Produto
+          ➕ Novo Produto
         </button>
       </div>
 
@@ -167,7 +153,6 @@ export const ProdutosPage: React.FC = () => {
               <th>Preço Venda</th>
               <th>Estoque Atual</th>
               <th>Status</th>
-              <th>Ajuste Rápido</th>
               <th className="text-right">Ações</th>
             </tr>
           </thead>
@@ -216,24 +201,6 @@ export const ProdutosPage: React.FC = () => {
                         <span className="status-label normal">Normal</span>
                       )}
                     </td>
-                    <td>
-                      <div className="botoes-ajuste-estoque">
-                        <button
-                          className="btn-mini"
-                          title="Adicionar 5 unidades"
-                          onClick={() => handleAjusteRapidoEstoque(prod, 5)}
-                        >
-                          +5
-                        </button>
-                        <button
-                          className="btn-mini"
-                          title="Adicionar 10 unidades"
-                          onClick={() => handleAjusteRapidoEstoque(prod, 10)}
-                        >
-                          +10
-                        </button>
-                      </div>
-                    </td>
                     <td className="text-right">
                       <button
                         className="btn-action edit"
@@ -271,9 +238,18 @@ export const ProdutosPage: React.FC = () => {
 
             <form onSubmit={handleSalvar} className="modal-body">
               <div className="form-group">
-                <label className="field-label">
-                  Código de Barras * <span className="hint-label">(Pode bipar com o leitor direto aqui!)</span>
-                </label>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <label className="field-label">Código de Barras (EAN-13 / Custom) *</label>
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    style={{ padding: '0.25rem 0.6rem', fontSize: '0.8rem' }}
+                    onClick={() => setScannerModalAberto(true)}
+                  >
+                    📷 Ler com a Câmera
+                  </button>
+                </div>
+
                 <input
                   ref={barcodeInputModalRef}
                   type="text"
@@ -403,6 +379,39 @@ export const ProdutosPage: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Leitor de Câmera para Cadastro de Produto */}
+      {scannerModalAberto && (
+        <div className="modal-overlay" style={{ zIndex: 1100 }}>
+          <div className="modal-box" style={{ maxWidth: 460 }}>
+            <div className="modal-header">
+              <h3>📷 Ler Código com a Câmera</h3>
+              <button className="btn-close-modal" onClick={() => setScannerModalAberto(false)}>
+                ✕
+              </button>
+            </div>
+            <div className="modal-body" style={{ padding: '1rem' }}>
+              <BarcodeCameraScanner
+                ativo={scannerModalAberto}
+                setAtivo={setScannerModalAberto}
+                onScan={(codigo) => {
+                  setProdutoEditando((prev) => (prev ? { ...prev, codigo_barras: codigo } : prev));
+                  setScannerModalAberto(false);
+                }}
+              />
+            </div>
+            <div className="modal-footer justify-center">
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => setScannerModalAberto(false)}
+              >
+                Fechar Câmera
+              </button>
+            </div>
           </div>
         </div>
       )}
