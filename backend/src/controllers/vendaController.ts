@@ -1,9 +1,18 @@
-import { Request, Response } from 'express';
-import { RowDataPacket, ResultSetHeader } from 'mysql2';
-import { pool } from '../config/database';
-import { CreateVendaDTO, ItemVendaCalculado } from '../types';
+import type { Request, Response } from 'express';
+import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import { pool } from '../config/db';
 
-export const createVenda = async (req: Request, res: Response): Promise<void> => {
+interface ItemProcessado {
+  produto_id: number;
+  nome: string;
+  codigo_barras: string;
+  quantidade: number;
+  preco_unitario: number;
+  subtotal: number;
+}
+
+// Realizar venda com controle ACID e baixa automática de estoque
+export const createVenda = async (req: Request, res: Response) => {
   const connection = await pool.getConnection();
 
   try {
@@ -12,23 +21,21 @@ export const createVenda = async (req: Request, res: Response): Promise<void> =>
       valor_pago = 0,
       observacoes = '',
       itens,
-    }: CreateVendaDTO = req.body;
+    } = req.body;
 
     if (!itens || !Array.isArray(itens) || itens.length === 0) {
-      res.status(400).json({ mensagem: 'A venda deve conter pelo menos um item.' });
-      return;
+      return res.status(400).json({ mensagem: 'A venda deve conter pelo menos um item.' });
     }
 
     if (!forma_pagamento) {
-      res.status(400).json({ mensagem: 'Forma de pagamento é obrigatória.' });
-      return;
+      return res.status(400).json({ mensagem: 'Forma de pagamento é obrigatória.' });
     }
 
-    // Inicia a transação ACID
+    // Inicia transação ACID
     await connection.beginTransaction();
 
     let valorTotal = 0;
-    const itensProcessados: ItemVendaCalculado[] = [];
+    const itensProcessados: ItemProcessado[] = [];
 
     for (const item of itens) {
       const qtd = Number(item.quantidade);
@@ -38,7 +45,7 @@ export const createVenda = async (req: Request, res: Response): Promise<void> =>
 
       // Bloqueia a linha do produto no banco para leitura e escrita até o commit (FOR UPDATE)
       const [rows] = await connection.query<RowDataPacket[]>(
-        'SELECT id, nome, codigo_barras, preco_venda, estoque_atual FROM produtos WHERE id = ? AND ativo = TRUE FOR UPDATE',
+        'SELECT id, nome, codigo_barras, preco_venda, estoque_atual FROM baiten_produtos WHERE id = ? AND ativo = TRUE FOR UPDATE',
         [item.produto_id]
       );
 
@@ -69,7 +76,7 @@ export const createVenda = async (req: Request, res: Response): Promise<void> =>
 
       // Baixa imediata de estoque do produto
       await connection.query(
-        'UPDATE produtos SET estoque_atual = estoque_atual - ? WHERE id = ?',
+        'UPDATE baiten_produtos SET estoque_atual = estoque_atual - ? WHERE id = ?',
         [qtd, produto.id]
       );
     }
@@ -88,7 +95,7 @@ export const createVenda = async (req: Request, res: Response): Promise<void> =>
 
     // Grava cabeçalho da venda
     const [vendaResult] = await connection.query<ResultSetHeader>(
-      `INSERT INTO vendas (codigo_venda, valor_total, valor_pago, troco, forma_pagamento, status, observacoes)
+      `INSERT INTO baiten_vendas (codigo_venda, valor_total, valor_pago, troco, forma_pagamento, status, observacoes)
        VALUES (?, ?, ?, ?, ?, 'CONCLUIDA', ?)`,
       [codigoVenda, valorTotal, pagoFinal, troco, forma_pagamento, observacoes]
     );
@@ -98,19 +105,19 @@ export const createVenda = async (req: Request, res: Response): Promise<void> =>
     // Grava itens e movimentações de estoque
     for (const item of itensProcessados) {
       await connection.query(
-        `INSERT INTO itens_venda (venda_id, produto_id, quantidade, preco_unitario, subtotal)
+        `INSERT INTO baiten_itens_venda (venda_id, produto_id, quantidade, preco_unitario, subtotal)
          VALUES (?, ?, ?, ?, ?)`,
         [vendaId, item.produto_id, item.quantidade, item.preco_unitario, item.subtotal]
       );
 
       await connection.query(
-        `INSERT INTO movimentacoes_estoque (produto_id, tipo, quantidade, venda_id, motivo)
+        `INSERT INTO baiten_movimentacoes_estoque (produto_id, tipo, quantidade, venda_id, motivo)
          VALUES (?, 'SAIDA_VENDA', ?, ?, ?)`,
         [item.produto_id, -item.quantidade, vendaId, `Venda realizada #${codigoVenda}`]
       );
     }
 
-    // Confirma todas as alterações no MySQL
+    // Confirma todas as alterações
     await connection.commit();
 
     res.status(201).json({
@@ -129,17 +136,18 @@ export const createVenda = async (req: Request, res: Response): Promise<void> =>
   } catch (error: any) {
     // Reverte em caso de qualquer falha
     await connection.rollback();
-    console.error('Erro na transação de venda:', error);
+    console.error('Erro na transação de venda do Baiten:', error);
     res.status(400).json({ mensagem: error.message || 'Falha ao processar venda.' });
   } finally {
     connection.release();
   }
 };
 
-export const listVendas = async (req: Request, res: Response): Promise<void> => {
+// Listar vendas e resumo financeiro
+export const listVendas = async (req: Request, res: Response) => {
   try {
     const { data_inicio, data_fim, limite = 50 } = req.query;
-    let sql = 'SELECT * FROM vendas WHERE 1=1';
+    let sql = 'SELECT * FROM baiten_vendas WHERE 1=1';
     const params: any[] = [];
 
     if (data_inicio && typeof data_inicio === 'string') {
@@ -165,7 +173,7 @@ export const listVendas = async (req: Request, res: Response): Promise<void> => 
         COALESCE(SUM(CASE WHEN forma_pagamento = 'DINHEIRO' THEN valor_total ELSE 0 END), 0) as total_dinheiro,
         COALESCE(SUM(CASE WHEN forma_pagamento = 'PIX' THEN valor_total ELSE 0 END), 0) as total_pix,
         COALESCE(SUM(CASE WHEN forma_pagamento IN ('CARTAO_CREDITO', 'CARTAO_DEBITO') THEN valor_total ELSE 0 END), 0) as total_cartao
-      FROM vendas
+      FROM baiten_vendas
       WHERE status = 'CONCLUIDA'
     `);
 
@@ -180,29 +188,29 @@ export const listVendas = async (req: Request, res: Response): Promise<void> => 
       },
     });
   } catch (error) {
-    console.error('Erro ao listar vendas:', error);
+    console.error('Erro ao listar vendas do Baiten:', error);
     res.status(500).json({ mensagem: 'Erro interno ao listar vendas' });
   }
 };
 
-export const getVendaById = async (req: Request, res: Response): Promise<void> => {
+// Buscar detalhes de uma venda pelo ID
+export const getVendaById = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
     const [vendas] = await pool.query<RowDataPacket[]>(
-      'SELECT * FROM vendas WHERE id = ?',
+      'SELECT * FROM baiten_vendas WHERE id = ?',
       [id]
     );
 
     if (vendas.length === 0) {
-      res.status(404).json({ mensagem: 'Venda não encontrada' });
-      return;
+      return res.status(404).json({ mensagem: 'Venda não encontrada' });
     }
 
     const [itens] = await pool.query<RowDataPacket[]>(
       `SELECT iv.*, p.nome, p.codigo_barras 
-       FROM itens_venda iv
-       JOIN produtos p ON iv.produto_id = p.id
+       FROM baiten_itens_venda iv
+       JOIN baiten_produtos p ON iv.produto_id = p.id
        WHERE iv.venda_id = ?`,
       [id]
     );
@@ -212,8 +220,7 @@ export const getVendaById = async (req: Request, res: Response): Promise<void> =
       itens,
     });
   } catch (error) {
-    console.error('Erro ao buscar venda:', error);
+    console.error('Erro ao buscar venda do Baiten:', error);
     res.status(500).json({ mensagem: 'Erro interno ao buscar venda' });
   }
 };
-

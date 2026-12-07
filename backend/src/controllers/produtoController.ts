@@ -1,22 +1,22 @@
-import { Request, Response } from 'express';
-import { RowDataPacket, ResultSetHeader } from 'mysql2';
-import { pool } from '../config/database';
-import { Produto } from '../types';
+import type { Request, Response } from 'express';
+import type { ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import { pool } from '../config/db';
 
-export const listProdutos = async (req: Request, res: Response): Promise<void> => {
+// Listar produtos ativos com filtro opcional por categoria ou busca
+export const listProdutos = async (req: Request, res: Response) => {
   try {
     const { busca, categoria } = req.query;
-    let sql = 'SELECT * FROM produtos WHERE ativo = TRUE';
+    let sql = 'SELECT * FROM baiten_produtos WHERE ativo = TRUE';
     const params: any[] = [];
 
-    if (categoria && typeof categoria === 'string') {
+    if (categoria && typeof categoria === 'string' && categoria !== 'Todas') {
       sql += ' AND categoria = ?';
       params.push(categoria);
     }
 
-    if (busca && typeof busca === 'string') {
+    if (busca && typeof busca === 'string' && busca.trim()) {
       sql += ' AND (nome LIKE ? OR codigo_barras LIKE ?)';
-      params.push(`%${busca}%`, `%${busca}%`);
+      params.push(`%${busca.trim()}%`, `%${busca.trim()}%`);
     }
 
     sql += ' ORDER BY categoria ASC, nome ASC';
@@ -24,59 +24,59 @@ export const listProdutos = async (req: Request, res: Response): Promise<void> =
     const [rows] = await pool.query<RowDataPacket[]>(sql, params);
     res.json(rows);
   } catch (error) {
-    console.error('Erro ao listar produtos:', error);
+    console.error('Erro ao listar produtos do Baiten:', error);
     res.status(500).json({ mensagem: 'Erro interno ao consultar produtos' });
   }
 };
 
-export const getProdutoByCodigo = async (req: Request, res: Response): Promise<void> => {
+// Buscar produto por código de barras
+export const getProdutoByCodigo = async (req: Request, res: Response) => {
   try {
     const { codigo } = req.params;
     if (!codigo) {
-      res.status(400).json({ mensagem: 'Código de barras não informado' });
-      return;
+      return res.status(400).json({ mensagem: 'Código de barras não informado' });
     }
 
     const codigoStr = String(codigo).trim();
 
     const [rows] = await pool.query<RowDataPacket[]>(
-      'SELECT * FROM produtos WHERE codigo_barras = ? AND ativo = TRUE LIMIT 1',
+      'SELECT * FROM baiten_produtos WHERE codigo_barras = ? AND ativo = TRUE LIMIT 1',
       [codigoStr]
     );
 
     if (rows.length === 0) {
-      res.status(404).json({ mensagem: 'Produto não encontrado com este código de barras' });
-      return;
+      return res.status(404).json({ mensagem: 'Produto não encontrado com este código de barras' });
     }
 
-    res.json(rows[0] as Produto);
+    res.json(rows[0]);
   } catch (error) {
-    console.error('Erro ao buscar produto por código:', error);
+    console.error('Erro ao buscar produto por código no Baiten:', error);
     res.status(500).json({ mensagem: 'Erro interno ao buscar produto' });
   }
 };
 
-export const getProdutoById = async (req: Request, res: Response): Promise<void> => {
+// Buscar produto por ID
+export const getProdutoById = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const [rows] = await pool.query<RowDataPacket[]>(
-      'SELECT * FROM produtos WHERE id = ? AND ativo = TRUE',
+      'SELECT * FROM baiten_produtos WHERE id = ? AND ativo = TRUE',
       [id]
     );
 
     if (rows.length === 0) {
-      res.status(404).json({ mensagem: 'Produto não encontrado' });
-      return;
+      return res.status(404).json({ mensagem: 'Produto não encontrado' });
     }
 
-    res.json(rows[0] as Produto);
+    res.json(rows[0]);
   } catch (error) {
-    console.error('Erro ao buscar produto por ID:', error);
+    console.error('Erro ao buscar produto por ID no Baiten:', error);
     res.status(500).json({ mensagem: 'Erro interno ao buscar produto' });
   }
 };
 
-export const createProduto = async (req: Request, res: Response): Promise<void> => {
+// Criar novo produto (ou reativar se desativado anteriormente com o mesmo código)
+export const createProduto = async (req: Request, res: Response) => {
   try {
     const {
       codigo_barras,
@@ -90,48 +90,44 @@ export const createProduto = async (req: Request, res: Response): Promise<void> 
     } = req.body;
 
     if (!codigo_barras || !nome || preco_venda === undefined) {
-      res.status(400).json({ mensagem: 'Código de barras, nome e preço de venda são obrigatórios.' });
-      return;
+      return res.status(400).json({ mensagem: 'Código de barras, nome e preço de venda são obrigatórios.' });
     }
 
     if (Number(preco_venda) <= 0) {
-      res.status(400).json({ mensagem: 'O preço de venda deve ser maior que zero.' });
-      return;
+      return res.status(400).json({ mensagem: 'O preço de venda deve ser maior que zero.' });
     }
 
     // Verificar se o código de barras já existe
     const [existentes] = await pool.query<RowDataPacket[]>(
-      'SELECT id, ativo FROM produtos WHERE codigo_barras = ?',
-      [codigo_barras.trim()]
+      'SELECT id, ativo FROM baiten_produtos WHERE codigo_barras = ?',
+      [String(codigo_barras).trim()]
     );
 
     if (existentes.length > 0) {
       if (existentes[0].ativo) {
-        res.status(409).json({ mensagem: 'Já existe um produto ativo cadastrado com este código de barras.' });
-        return;
+        return res.status(409).json({ mensagem: 'Já existe um produto ativo cadastrado com este código de barras.' });
       } else {
         // Reativar e atualizar caso estivesse desativado
         await pool.query(
-          `UPDATE produtos 
+          `UPDATE baiten_produtos 
            SET ativo = TRUE, nome = ?, descricao = ?, preco_venda = ?, preco_custo = ?, estoque_atual = ?, estoque_minimo = ?, categoria = ? 
            WHERE id = ?`,
-          [nome, descricao, preco_venda, preco_custo, estoque_atual, estoque_minimo, categoria, existentes[0].id]
+          [String(nome).trim(), descricao, preco_venda, preco_custo, estoque_atual, estoque_minimo, categoria, existentes[0].id]
         );
-        res.status(200).json({ id: existentes[0].id, mensagem: 'Produto reativado e atualizado com sucesso!' });
-        return;
+        return res.status(200).json({ id: existentes[0].id, mensagem: 'Produto reativado e atualizado com sucesso!' });
       }
     }
 
     const [result] = await pool.query<ResultSetHeader>(
-      `INSERT INTO produtos (codigo_barras, nome, descricao, preco_venda, preco_custo, estoque_atual, estoque_minimo, categoria, ativo)
+      `INSERT INTO baiten_produtos (codigo_barras, nome, descricao, preco_venda, preco_custo, estoque_atual, estoque_minimo, categoria, ativo)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, TRUE)`,
-      [codigo_barras.trim(), nome.trim(), descricao, preco_venda, preco_custo, estoque_atual, estoque_minimo, categoria]
+      [String(codigo_barras).trim(), String(nome).trim(), descricao, preco_venda, preco_custo, estoque_atual, estoque_minimo, categoria]
     );
 
     // Registra entrada inicial de estoque se for maior que zero
     if (Number(estoque_atual) > 0) {
       await pool.query(
-        'INSERT INTO movimentacoes_estoque (produto_id, tipo, quantidade, motivo) VALUES (?, "ENTRADA", ?, "Estoque inicial no cadastro")',
+        'INSERT INTO baiten_movimentacoes_estoque (produto_id, tipo, quantidade, motivo) VALUES (?, "ENTRADA", ?, "Estoque inicial no cadastro")',
         [result.insertId, estoque_atual]
       );
     }
@@ -145,12 +141,13 @@ export const createProduto = async (req: Request, res: Response): Promise<void> 
       mensagem: 'Produto cadastrado com sucesso!',
     });
   } catch (error) {
-    console.error('Erro ao criar produto:', error);
+    console.error('Erro ao criar produto no Baiten:', error);
     res.status(500).json({ mensagem: 'Erro interno ao cadastrar produto' });
   }
 };
 
-export const updateProduto = async (req: Request, res: Response): Promise<void> => {
+// Atualizar produto existente
+export const updateProduto = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const {
@@ -165,24 +162,22 @@ export const updateProduto = async (req: Request, res: Response): Promise<void> 
     } = req.body;
 
     const [produtoAtual] = await pool.query<RowDataPacket[]>(
-      'SELECT * FROM produtos WHERE id = ? AND ativo = TRUE',
+      'SELECT * FROM baiten_produtos WHERE id = ? AND ativo = TRUE',
       [id]
     );
 
     if (produtoAtual.length === 0) {
-      res.status(404).json({ mensagem: 'Produto não encontrado.' });
-      return;
+      return res.status(404).json({ mensagem: 'Produto não encontrado.' });
     }
 
     // Se mudou código de barras, checar se não conflita com outro produto
-    if (codigo_barras && codigo_barras !== produtoAtual[0].codigo_barras) {
+    if (codigo_barras && String(codigo_barras).trim() !== produtoAtual[0].codigo_barras) {
       const [duplicados] = await pool.query<RowDataPacket[]>(
-        'SELECT id FROM produtos WHERE codigo_barras = ? AND id != ?',
-        [codigo_barras.trim(), id]
+        'SELECT id FROM baiten_produtos WHERE codigo_barras = ? AND id != ?',
+        [String(codigo_barras).trim(), id]
       );
       if (duplicados.length > 0) {
-        res.status(409).json({ mensagem: 'Este código de barras já está em uso por outro produto.' });
-        return;
+        return res.status(409).json({ mensagem: 'Este código de barras já está em uso por outro produto.' });
       }
     }
 
@@ -190,7 +185,7 @@ export const updateProduto = async (req: Request, res: Response): Promise<void> 
     const diferencaEstoque = novoEstoque - produtoAtual[0].estoque_atual;
 
     await pool.query(
-      `UPDATE produtos SET 
+      `UPDATE baiten_produtos SET 
         codigo_barras = COALESCE(?, codigo_barras),
         nome = COALESCE(?, nome),
         descricao = COALESCE(?, descricao),
@@ -201,14 +196,14 @@ export const updateProduto = async (req: Request, res: Response): Promise<void> 
         categoria = COALESCE(?, categoria)
        WHERE id = ?`,
       [
-        codigo_barras ? codigo_barras.trim() : null,
-        nome ? nome.trim() : null,
-        descricao,
-        preco_venda,
-        preco_custo,
+        codigo_barras ? String(codigo_barras).trim() : null,
+        nome ? String(nome).trim() : null,
+        descricao !== undefined ? descricao : null,
+        preco_venda !== undefined ? preco_venda : null,
+        preco_custo !== undefined ? preco_custo : null,
         novoEstoque,
-        estoque_minimo,
-        categoria,
+        estoque_minimo !== undefined ? estoque_minimo : null,
+        categoria !== undefined ? categoria : null,
         id,
       ]
     );
@@ -216,26 +211,26 @@ export const updateProduto = async (req: Request, res: Response): Promise<void> 
     // Registra movimentação de ajuste se o estoque foi alterado manualmente
     if (diferencaEstoque !== 0) {
       await pool.query(
-        'INSERT INTO movimentacoes_estoque (produto_id, tipo, quantidade, motivo) VALUES (?, "AJUSTE_MANUAL", ?, "Ajuste manual via edição de produto")',
+        'INSERT INTO baiten_movimentacoes_estoque (produto_id, tipo, quantidade, motivo) VALUES (?, "AJUSTE_MANUAL", ?, "Ajuste manual via edição de produto")',
         [id, diferencaEstoque]
       );
     }
 
     res.json({ mensagem: 'Produto atualizado com sucesso!' });
   } catch (error) {
-    console.error('Erro ao atualizar produto:', error);
+    console.error('Erro ao atualizar produto no Baiten:', error);
     res.status(500).json({ mensagem: 'Erro interno ao atualizar produto' });
   }
 };
 
-export const deleteProduto = async (req: Request, res: Response): Promise<void> => {
+// Excluir produto (soft-delete)
+export const deleteProduto = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    // Realiza soft delete para manter integridade das vendas passadas
-    await pool.query('UPDATE produtos SET ativo = FALSE WHERE id = ?', [id]);
+    await pool.query('UPDATE baiten_produtos SET ativo = FALSE WHERE id = ?', [id]);
     res.json({ mensagem: 'Produto desativado com sucesso!' });
   } catch (error) {
-    console.error('Erro ao excluir produto:', error);
+    console.error('Erro ao excluir produto no Baiten:', error);
     res.status(500).json({ mensagem: 'Erro interno ao excluir produto' });
   }
 };
