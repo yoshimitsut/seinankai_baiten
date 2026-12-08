@@ -283,6 +283,7 @@ export const PDVTab: React.FC<PDVTabProps> = ({ carrinho, setCarrinho }) => {
       setValorAjusteInput('');
       setTipoAjuste('desconto');
       setObservacoes('');
+      setAbaMobile('catalogo');
       carregarProdutos(); // Atualiza estoques
     } catch (err: any) {
       alert(`Erro ao finalizar venda: ${err.message}`);
@@ -701,7 +702,7 @@ export const PDVTab: React.FC<PDVTabProps> = ({ carrinho, setCarrinho }) => {
                 onClick={() => setVendaConcluida(null)}
                 autoFocus
               >
-                Próximo Atendimento (Enter)
+                Próximo Atendimento
               </button>
             </div>
           </div>
