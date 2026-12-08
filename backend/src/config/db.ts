@@ -8,15 +8,15 @@ const useSsl =
   Boolean(process.env.DB_HOST && process.env.DB_HOST.includes('tidbcloud.com'));
 
 export const pool = mysql.createPool({
-  host: process.env.DB_HOST || 'localhost',
-  port: Number(process.env.DB_PORT) || 3306,
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || process.env.DB_PASS || '1234',
-  database: process.env.DB_NAME || 'seinenkai_baiten',
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT),
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD || process.env.DB_PASS,
+  database: process.env.DB_NAME,
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
-  decimalNumbers: true, // Garante que DECIMAL seja retornado como number
+  decimalNumbers: true,
   ...(useSsl
     ? { ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true } }
     : {}),

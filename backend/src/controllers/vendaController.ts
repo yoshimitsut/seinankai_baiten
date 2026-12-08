@@ -19,6 +19,7 @@ export const createVenda = async (req: Request, res: Response) => {
     const {
       forma_pagamento,
       valor_pago = 0,
+      ajuste_valor = 0,
       observacoes = '',
       itens,
     } = req.body;
@@ -81,7 +82,14 @@ export const createVenda = async (req: Request, res: Response) => {
       );
     }
 
-    valorTotal = Number(valorTotal.toFixed(2));
+    const ajusteNum = Number(ajuste_valor) || 0;
+    valorTotal = Math.max(0, Number((valorTotal + ajusteNum).toFixed(2)));
+
+    const notaAjuste =
+      ajusteNum !== 0
+        ? `${ajusteNum < 0 ? 'Desconto' : 'Acréscimo'}: ${ajusteNum < 0 ? '-' : '+'}R$ ${Math.abs(ajusteNum).toFixed(2)}`
+        : '';
+    const observacoesFinal = [observacoes, notaAjuste].filter(Boolean).join(' | ').slice(0, 255);
 
     const pagoFinal = forma_pagamento === 'DINHEIRO' ? Number(valor_pago || valorTotal) : valorTotal;
     const troco = forma_pagamento === 'DINHEIRO' ? Math.max(0, Number((pagoFinal - valorTotal).toFixed(2))) : 0;
@@ -97,7 +105,7 @@ export const createVenda = async (req: Request, res: Response) => {
     const [vendaResult] = await connection.query<ResultSetHeader>(
       `INSERT INTO baiten_vendas (codigo_venda, valor_total, valor_pago, troco, forma_pagamento, status, observacoes)
        VALUES (?, ?, ?, ?, ?, 'CONCLUIDA', ?)`,
-      [codigoVenda, valorTotal, pagoFinal, troco, forma_pagamento, observacoes]
+      [codigoVenda, valorTotal, pagoFinal, troco, forma_pagamento, observacoesFinal]
     );
 
     const vendaId = vendaResult.insertId;
