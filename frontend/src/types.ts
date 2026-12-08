@@ -23,6 +23,7 @@ export type FormaPagamento = 'DINHEIRO' | 'PIX' | 'CARTAO_CREDITO' | 'CARTAO_DEB
 export interface VendaPayload {
   forma_pagamento: FormaPagamento;
   valor_pago?: number;
+  ajuste_valor?: number;
   observacoes?: string;
   itens: {
     produto_id: number;

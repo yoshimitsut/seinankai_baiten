@@ -22,6 +22,10 @@ export const PDVTab: React.FC<PDVTabProps> = ({ carrinho, setCarrinho }) => {
   const [feedbackCamera, setFeedbackCamera] = useState<FeedbackLeituraProduto | null>(null);
   const [mostrarEntradaManual, setMostrarEntradaManual] = useState(false);
 
+  // Ajuste de valor no carrinho (desconto ou acréscimo)
+  const [tipoAjuste, setTipoAjuste] = useState<'desconto' | 'acrescimo'>('desconto');
+  const [valorAjusteInput, setValorAjusteInput] = useState<string>('');
+
   // Estados do Modal de Pagamento
   const [modalPagamentoAberto, setModalPagamentoAberto] = useState(false);
   const [formaPagamento, setFormaPagamento] = useState<FormaPagamento>('DINHEIRO');
@@ -68,7 +72,10 @@ export const PDVTab: React.FC<PDVTabProps> = ({ carrinho, setCarrinho }) => {
 
   const categorias = ['Todas', ...Array.from(new Set(produtos.map((p) => p.categoria)))];
 
-  const totalCarrinho = carrinho.reduce((acc, item) => acc + item.subtotal, 0);
+  const subtotalCarrinho = carrinho.reduce((acc, item) => acc + item.subtotal, 0);
+  const valorAjusteNum = Math.max(0, parseFloat(valorAjusteInput.replace(',', '.')) || 0);
+  const ajusteAplicado = tipoAjuste === 'desconto' ? -valorAjusteNum : valorAjusteNum;
+  const totalCarrinho = Math.max(0, Number((subtotalCarrinho + ajusteAplicado).toFixed(2)));
   const totalItensQtd = carrinho.reduce((acc, item) => acc + item.quantidade, 0);
 
   const adicionarAoCarrinho = (produto: Produto, quantidade = 1) => {
@@ -163,6 +170,8 @@ export const PDVTab: React.FC<PDVTabProps> = ({ carrinho, setCarrinho }) => {
     if (carrinho.length === 0) return;
     if (confirm('Deseja realmente esvaziar o carrinho atual?')) {
       setCarrinho([]);
+      setValorAjusteInput('');
+      setTipoAjuste('desconto');
       setMensagemStatus(null);
     }
   };
@@ -259,6 +268,7 @@ export const PDVTab: React.FC<PDVTabProps> = ({ carrinho, setCarrinho }) => {
       const res = await finalizarVenda({
         forma_pagamento: formaPagamento,
         valor_pago: formaPagamento === 'DINHEIRO' ? valorPagoNum : totalCarrinho,
+        ajuste_valor: ajusteAplicado !== 0 ? Number(ajusteAplicado.toFixed(2)) : undefined,
         observacoes,
         itens: carrinho.map((i) => ({
           produto_id: i.produto.id,
@@ -270,6 +280,8 @@ export const PDVTab: React.FC<PDVTabProps> = ({ carrinho, setCarrinho }) => {
       setModalPagamentoAberto(false);
       setVendaConcluida(res.venda);
       setCarrinho([]);
+      setValorAjusteInput('');
+      setTipoAjuste('desconto');
       setObservacoes('');
       carregarProdutos(); // Atualiza estoques
     } catch (err: any) {
@@ -481,6 +493,42 @@ export const PDVTab: React.FC<PDVTabProps> = ({ carrinho, setCarrinho }) => {
               <div className="totals-row">
                 <span>Quantidade de Itens:</span>
                 <strong>{totalItensQtd} un</strong>
+              </div>
+              {ajusteAplicado !== 0 && (
+                <div className="totals-row">
+                  <span>Subtotal:</span>
+                  <strong>R$ {subtotalCarrinho.toFixed(2)}</strong>
+                </div>
+              )}
+              <div className="cart-adjustment-row">
+                <div className="adjustment-toggle">
+                  <button
+                    type="button"
+                    className={`adjustment-btn desconto ${tipoAjuste === 'desconto' ? 'active' : ''}`}
+                    onClick={() => setTipoAjuste('desconto')}
+                  >
+                    - Desconto
+                  </button>
+                  <button
+                    type="button"
+                    className={`adjustment-btn acrescimo ${tipoAjuste === 'acrescimo' ? 'active' : ''}`}
+                    onClick={() => setTipoAjuste('acrescimo')}
+                  >
+                    + Acréscimo
+                  </button>
+                </div>
+                <div className="adjustment-input-wrap">
+                  <span>R$</span>
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="0,00"
+                    value={valorAjusteInput}
+                    onChange={(e) => setValorAjusteInput(e.target.value)}
+                    disabled={carrinho.length === 0}
+                    aria-label="Valor de desconto ou acréscimo"
+                  />
+                </div>
               </div>
               <div className="totals-row total-highlight">
                 <span>Total a Pagar:</span>

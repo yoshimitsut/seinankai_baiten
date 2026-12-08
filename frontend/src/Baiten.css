@@ -570,6 +570,72 @@
   color: var(--text-muted);
 }
 
+.baiten-page .cart-adjustment-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0;
+  border-top: 1px dashed #e2e8f0;
+}
+
+.baiten-page .adjustment-toggle {
+  display: flex;
+  background: #e2e8f0;
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.baiten-page .adjustment-btn {
+  border: none;
+  background: transparent;
+  padding: 0.3rem 0.55rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border-radius: 4px;
+  cursor: pointer;
+  color: #475569;
+}
+
+.baiten-page .adjustment-btn.desconto.active {
+  background: white;
+  color: var(--danger);
+}
+
+.baiten-page .adjustment-btn.acrescimo.active {
+  background: white;
+  color: var(--success);
+}
+
+.baiten-page .adjustment-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 0.25rem 0.5rem;
+  width: 105px;
+}
+
+.baiten-page .adjustment-input-wrap span {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.baiten-page .adjustment-input-wrap input {
+  width: 100%;
+  border: none;
+  outline: none;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: right;
+  color: var(--text-main);
+  background: transparent;
+}
+
 .baiten-page .total-highlight {
   font-size: 1.25rem;
   font-weight: 800;
