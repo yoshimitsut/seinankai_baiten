@@ -629,12 +629,6 @@ export const BarcodeCameraScanner: React.FC<BarcodeCameraScannerProps> = ({
 
         {ativo && (
           <div className="camera-overlay-guide" style={{ pointerEvents: 'none' }}>
-            <div className="scanner-target-reticle">
-              <span className="corner top-left"></span>
-              <span className="corner top-right"></span>
-              <span className="corner bottom-left"></span>
-              <span className="corner bottom-right"></span>
-            </div>
             <p className="scanner-guide-text">
               Posicione o código de barras dentro da moldura
             </p>
