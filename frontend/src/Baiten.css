@@ -703,6 +703,7 @@
     opacity: 0;
     transform: scale(0.96) translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: scale(1) translateY(0);
@@ -1379,6 +1380,7 @@
       transform: translateY(100%);
       opacity: 0;
     }
+
     to {
       transform: translateY(0);
       opacity: 1;
@@ -1524,6 +1526,7 @@
 
 /* Print Styles para Fechamento de Caixa */
 @media print {
+
   .baiten-page .navbar-container,
   .baiten-page .header-actions,
   .baiten-page .filtros-bar,
@@ -1595,9 +1598,17 @@
 }
 
 @keyframes pulseLive {
-  0% { opacity: 1; }
-  50% { opacity: 0.5; }
-  100% { opacity: 1; }
+  0% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.5;
+  }
+
+  100% {
+    opacity: 1;
+  }
 }
 
 .baiten-page .camera-scanner-actions {
@@ -1813,7 +1824,7 @@
 }
 
 /* Linha Laser Animada */
-.baiten-page .scanner-laser-line {
+/* .baiten-page .scanner-laser-line {
   position: absolute;
   top: 50%;
   left: 0;
@@ -1822,13 +1833,23 @@
   background: #ef4444;
   box-shadow: 0 0 8px 2px rgba(239, 68, 68, 0.8);
   animation: laserSweep 2s ease-in-out infinite alternate;
-}
+} */
 
-@keyframes laserSweep {
-  0% { transform: translateY(-50px); opacity: 0.8; }
-  50% { opacity: 1; }
-  100% { transform: translateY(50px); opacity: 0.8; }
-}
+/* @keyframes laserSweep {
+  0% {
+    transform: translateY(-50px);
+    opacity: 0.8;
+  }
+
+  50% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(50px);
+    opacity: 0.8;
+  }
+} */
 
 .baiten-page .scanner-guide-text {
   margin-top: 1rem;
@@ -1870,8 +1891,15 @@
 }
 
 @keyframes flashIn {
-  from { opacity: 0; transform: scale(0.95); }
-  to { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .baiten-page .last-scanned-bar {
@@ -1912,3 +1940,259 @@
   font-size: 0.8rem;
 }
 
+/* ============================================================
+   Polimento Clean: Sombras Leves & Transições Suaves
+   ============================================================ */
+.baiten-page {
+  --shadow-soft: 0 2px 10px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
+  --shadow-hover: 0 8px 22px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --shadow-modal: 0 24px 48px -12px rgba(15, 23, 42, 0.18);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  background-color: #f6f8fb;
+}
+
+.baiten-page .navbar-container {
+  background-color: rgba(30, 41, 59, 0.96);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+}
+
+.baiten-page .tab-btn,
+.baiten-page .btn-primary,
+.baiten-page .btn-secondary,
+.baiten-page .category-pill,
+.baiten-page .product-card-btn,
+.baiten-page .cart-item,
+.baiten-page .btn-checkout,
+.baiten-page .payment-btn,
+.baiten-page .btn-toggle-camera,
+.baiten-page .btn-camera-ctrl,
+.baiten-page .adjustment-btn,
+.baiten-page .pdv-mobile-tab-btn {
+  transition: all 0.22s var(--ease-smooth);
+}
+
+.baiten-page .tab-btn:active,
+.baiten-page .btn-primary:active:not(:disabled),
+.baiten-page .btn-secondary:active:not(:disabled),
+.baiten-page .product-card-btn:active:not(:disabled),
+.baiten-page .btn-checkout:active:not(:disabled),
+.baiten-page .payment-btn:active,
+.baiten-page .btn-toggle-camera:active {
+  transform: scale(0.98);
+}
+
+.baiten-page .scanner-card,
+.baiten-page .cart-card,
+.baiten-page .tabela-card,
+.baiten-page .metric-card,
+.baiten-page .product-card-btn {
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  box-shadow: var(--shadow-soft);
+  border-radius: 14px;
+}
+
+.baiten-page .product-card-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-hover);
+  border-color: rgba(201, 42, 42, 0.28);
+}
+
+.baiten-page .cart-item {
+  border: 1px solid rgba(15, 23, 42, 0.05);
+  background: #f8fafc;
+  border-radius: 10px;
+}
+
+.baiten-page .cart-item:hover {
+  background: #f1f5f9;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+.baiten-page .camera-viewport-card {
+  border-radius: 16px;
+  box-shadow: var(--shadow-hover);
+}
+
+.baiten-page .modal-box {
+  border-radius: 18px;
+  box-shadow: var(--shadow-modal);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.baiten-page .btn-checkout {
+  border-radius: 12px;
+  box-shadow: 0 6px 16px rgba(43, 138, 62, 0.22);
+}
+
+.baiten-page .btn-checkout:hover:not(:disabled) {
+  box-shadow: 0 8px 20px rgba(43, 138, 62, 0.3);
+}
+
+.baiten-page .pdv-mobile-floating-cart-bar {
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+  border-radius: 14px;
+}
+
+/* ============================================================
+   Animações de Entrada (Elimina trocas "secas" ao montar UI)
+   ============================================================ */
+@keyframes baitenFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes baitenItemPopIn {
+  from {
+    opacity: 0;
+    transform: translateX(-6px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes baitenBackdropFade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes baitenModalSpring {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Troca suave entre abas principais (Caixa / Produtos / Histórico) */
+.baiten-page .main-content>* {
+  animation: baitenFadeSlideUp 0.28s var(--ease-smooth) both;
+}
+
+/* Entrada suave ao adicionar item no carrinho */
+.baiten-page .cart-item {
+  animation: baitenItemPopIn 0.22s var(--ease-smooth) both;
+}
+
+/* Banners de status e filtros */
+.baiten-page .status-banner,
+.baiten-page .scanner-form {
+  animation: baitenFadeSlideUp 0.2s var(--ease-smooth) both;
+}
+
+/* Modais e overlay */
+.baiten-page .modal-overlay {
+  animation: baitenBackdropFade 0.2s ease-out both;
+}
+
+.baiten-page .modal-box {
+  animation: baitenModalSpring 0.28s var(--ease-smooth) both;
+}
+
+/* Micro-interação suave em inputs */
+.baiten-page input,
+.baiten-page select {
+  transition: border-color 0.2s var(--ease-smooth), box-shadow 0.2s var(--ease-smooth);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .baiten-page * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes baitenBackdropOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes baitenModalOut {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+@keyframes baitenItemOut {
+  to {
+    opacity: 0;
+    transform: translateX(12px) scale(0.98);
+  }
+}
+
+.baiten-page .modal-overlay.is-closing {
+  animation: baitenBackdropOut 0.18s ease-in forwards;
+  pointer-events: none;
+}
+
+.baiten-page .modal-overlay.is-closing .modal-box {
+  animation: baitenModalOut 0.18s ease-in forwards;
+}
+
+/* Item do carrinho: encolhe a altura para os de baixo subirem suavemente */
+.baiten-page .cart-item-wrap {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.25s var(--ease-smooth), opacity 0.2s ease;
+}
+
+.baiten-page .cart-item-wrap>.cart-item {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.baiten-page .cart-item-wrap.is-removing {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+/* Troca de aba */
+.baiten-page .tab-panel {
+  animation: baitenFadeSlideUp 0.28s var(--ease-smooth) backwards;
+}
+
+/* Total "pulsa" quando muda */
+@keyframes baitenTick {
+  40% {
+    transform: scale(1.06);
+  }
+}
+
+.baiten-page .total-amount {
+  display: inline-block;
+  animation: baitenTick 0.3s var(--ease-smooth);
+}
+
+/* No celular o modal é bottom-sheet: sai para baixo */
+@media (max-width: 900px) {
+  .baiten-page .modal-overlay.is-closing .modal-box {
+    animation: baitenSheetOut 0.2s ease-in forwards;
+  }
+
+  @keyframes baitenSheetOut {
+    to {
+      transform: translateY(100%);
+    }
+  }
+}
