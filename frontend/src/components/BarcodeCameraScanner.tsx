@@ -596,8 +596,8 @@ export const BarcodeCameraScanner: React.FC<BarcodeCameraScannerProps> = ({
             <div className="placeholder-icon-circle" onClick={() => setAtivo(true)}>
               <span className="placeholder-icon">📸</span>
             </div>
-            <h4>Leitor de Código de Barras por Câmera</h4>
-            <p>
+            <h4 className='scan-title'>Leitor de Código de Barras por Câmera</h4>
+            <p className='scan-content'>
               Aponte a câmera para a barra de código do produto para adicionar automaticamente ao
               carrinho.
             </p>

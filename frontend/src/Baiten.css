@@ -35,7 +35,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.85rem 2rem;
+  padding: 0.1rem 1rem;
   background-color: var(--secondary);
   color: white;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
@@ -1821,6 +1821,20 @@
   right: -2px;
   border-width: 0 4px 4px 0;
   border-bottom-right-radius: 6px;
+}
+
+.baiten-page .scan-title {
+  color: white;
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.baiten-page .scan-content {
+  color: #94a3b8;
+  font-size: 0.9rem;
+  max-width: 320px;
+  margin: 0;
 }
 
 /* Linha Laser Animada */

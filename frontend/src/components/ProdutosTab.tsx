@@ -172,7 +172,7 @@ export const ProdutosTab: React.FC = () => {
                   <tr key={prod.id}>
                     <td>
                       <span className="barcode-badge">
-                        ||| {prod.codigo_barras}
+                        {prod.codigo_barras}
                       </span>
                     </td>
                     <td>
