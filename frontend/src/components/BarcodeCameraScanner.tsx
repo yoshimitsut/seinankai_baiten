@@ -636,7 +636,7 @@ export const BarcodeCameraScanner: React.FC<BarcodeCameraScannerProps> = ({
               <span className="corner bottom-right"></span>
             </div>
             <p className="scanner-guide-text">
-              Posicione o código de barras no centro da linha vermelha
+              Posicione o código de barras dentro da moldura
             </p>
           </div>
         )}
