@@ -3,6 +3,7 @@ import type { Produto, ItemCarrinho, FormaPagamento, VendaFinalizada } from '../
 import { getProdutos, getProdutoPorCodigo, finalizarVenda } from '../services/api';
 import { playBeep } from '../utils/audio';
 import { BarcodeCameraScanner, type FeedbackLeituraProduto } from './BarcodeCameraScanner';
+import { PixQrCode } from './PixQrCode';
 
 interface PDVTabProps {
   carrinho: ItemCarrinho[];
@@ -605,6 +606,11 @@ export const PDVTab: React.FC<PDVTabProps> = ({ carrinho, setCarrinho }) => {
                   </button>
                 ))}
               </div>
+
+              {formaPagamento === 'PIX' && totalCarrinho > 0 && (
+                <PixQrCode valor={totalCarrinho}
+                />
+              )}
 
               {/* Se for dinheiro: cálculo de troco */}
               {formaPagamento === 'DINHEIRO' && (

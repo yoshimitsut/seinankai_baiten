@@ -2034,6 +2034,76 @@
   border-radius: 14px;
 }
 
+/* ===== PIX ===== */
+@keyframes baitenPixIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.baiten-page .pix-box {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 1rem;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  animation: baitenPixIn 0.3s var(--ease-smooth) backwards;
+}
+
+.baiten-page .pix-qr {
+  flex: 0 0 auto;
+  background: white;
+  padding: 8px;
+  border-radius: 12px;
+  box-shadow: var(--shadow-soft);
+  line-height: 0;
+}
+
+.baiten-page .pix-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.baiten-page .pix-label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.baiten-page .pix-valor {
+  font-size: 1.75rem;
+  font-weight: 900;
+  color: var(--primary);
+}
+
+.baiten-page .pix-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.baiten-page .pix-copy {
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  padding: 0.5rem 0.8rem;
+}
+
+@media (max-width: 900px) {
+  .baiten-page .pix-box {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .baiten-page .pix-info {
+    align-items: center;
+  }
+}
+
 /* ============================================================
    Animações de Entrada (Elimina trocas "secas" ao montar UI)
    ============================================================ */
